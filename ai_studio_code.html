@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neuro-Symbolic Pipeline - Presentation (Light Theme)</title>
+    <style>
+        :root {
+            /* 白蓝主题配色 */
+            --bg-color: #f0f4f8; /* 浅蓝灰背景 */
+            --bg-gradient: linear-gradient(135deg, #ffffff 0%, #e0e7ff 100%);
+            --panel-bg: #ffffff;
+            --neural-color: #2563eb;    /* 亮蓝色 */
+            --interface-color: #0d9488; /* 蓝绿色/青色 */
+            --symbolic-color: #4f46e5;  /* 靛蓝色 */
+            --text-main: #1e293b;       /* 深灰偏蓝，主文本 */
+            --text-muted: #64748b;      /* 浅灰色，次要文本 */
+            --border-light: #cbd5e1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-gradient);
+            height: 100vh;
+            color: var(--text-main);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 2vh 4vw;
+        }
+
+        /* ========== HEADER ========== */
+        header {
+            text-align: center;
+            margin-bottom: 2vh;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 2.8vw;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 1.2vw;
+            color: var(--neural-color);
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+        }
+
+        /* ========== PIPELINE (TOP HALF) ========== */
+        .pipeline-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 2vh;
+            position: relative;
+        }
+
+        .module {
+            flex: 1;
+            background: var(--panel-bg);
+            border: 2px solid var(--border-light);
+            border-radius: 16px;
+            padding: 1.5vw 1vw;
+            text-align: center;
+            position: relative;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1); /* 动画更柔和缓慢 */
+            opacity: 0.5;
+            transform: translateY(10px);
+            z-index: 2;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        .module.active {
+            opacity: 1;
+            transform: translateY(-5px) scale(1.05);
+            background: #ffffff;
+        }
+
+        /* 不同层级的激活颜色 */
+        .m-neural.active { 
+            border-color: var(--neural-color); 
+            box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2); 
+        }
+        .m-interface.active { 
+            border-color: var(--interface-color); 
+            box-shadow: 0 10px 25px rgba(13, 148, 136, 0.2); 
+        }
+        .m-symbolic.active { 
+            border-color: var(--symbolic-color); 
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.2); 
+        }
+
+        .module-icon { font-size: 2.5vw; margin-bottom: 10px; }
+        .module-name { font-size: 1.1vw; font-weight: 700; margin-bottom: 5px; color: #0f172a; }
+        .module-file { font-size: 0.85vw; color: var(--text-muted); font-family: monospace; }
+
+        /* Arrows */
+        .arrow-container {
+            flex: 0.5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1;
+        }
+
+        .arrow {
+            width: 100%;
+            height: 4px;
+            background: var(--border-light);
+            position: relative;
+            border-radius: 2px;
+            transition: all 0.6s ease;
+        }
+
+        .arrow::after {
+            content: '';
+            position: absolute;
+            right: -2px;
+            top: -6px;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-left: 12px solid var(--border-light);
+            transition: all 0.6s ease;
+        }
+
+        .arrow.active {
+            background: var(--neural-color);
+            box-shadow: 0 0 8px rgba(37, 99, 235, 0.4);
+        }
+
+        .arrow.active::after {
+            border-left-color: var(--neural-color);
+        }
+
+        /* ========== LAYER LABELS ========== */
+        .layer-labels {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-bottom: 3vh;
+            padding: 0 5vw;
+        }
+
+        .layer-label {
+            font-size: 1vw;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 8px 24px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid transparent;
+        }
+
+        .label-neural { color: var(--neural-color); background: #eff6ff; border-color: #bfdbfe; }
+        .label-interface { color: var(--interface-color); background: #f0fdfa; border-color: #99f6e4; }
+        .label-symbolic { color: var(--symbolic-color); background: #eef2ff; border-color: #c7d2fe; }
+
+        /* ========== DATA INSPECTOR (BOTTOM HALF) ========== */
+        .data-inspector {
+            flex: 1;
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08); /* 柔和的大阴影 */
+            position: relative;
+        }
+
+        .data-header {
+            background: #f8fafc;
+            padding: 1.5vh 2vw;
+            font-size: 1.3vw;
+            font-weight: 700;
+            color: var(--neural-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .data-body {
+            padding: 3vh 4vw;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background: #ffffff;
+        }
+
+        .data-content {
+            font-family: 'Cascadia Code', 'Courier New', monospace;
+            font-size: 1.35vw; /* 稍微缩小以容纳更多细节，但依旧很大 */
+            line-height: 1.7;
+            width: 100%;
+            opacity: 0;
+            transform: scale(0.98);
+            transition: all 0.6s ease; /* 切换更加平滑缓慢 */
+            position: absolute;
+            pointer-events: none;
+            color: #334155;
+        }
+
+        .data-content.visible {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+
+        /* 亮色代码高亮 (Light Theme Syntax) */
+        .c-string { color: #059669; } /* 绿色 */
+        .c-key { color: #2563eb; font-weight: 600; } /* 蓝色 */
+        .c-number { color: #ea580c; } /* 橙红色 */
+        .c-success { color: #16a34a; font-weight: bold; }
+        .c-keyword { color: #7c3aed; font-weight: bold; } /* 紫色 */
+        .c-comment { color: #94a3b8; font-style: italic; } /* 灰色 */
+
+        /* ========== CONTROLS ========== */
+        .controls {
+            position: absolute;
+            bottom: 4vh;
+            right: 4vw;
+            z-index: 100;
+        }
+
+        .btn {
+            background: var(--neural-color);
+            border: none;
+            color: white;
+            padding: 1.2vh 2.5vw;
+            border-radius: 50px;
+            font-size: 1.1vw;
+            font-weight: 600;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.5);
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <h1>Neuro-Symbolic Optimization Pipeline</h1>
+        <div class="subtitle">Execution Flow: generate_ir → validate → compile → solve</div>
+    </header>
+
+    <!-- Layer Labels -->
+    <div class="layer-labels">
+        <div class="layer-label label-neural">🧠 Neural Layer (LLM)</div>
+        <div class="layer-label label-interface">🛡️ Interface Layer</div>
+        <div class="layer-label label-symbolic">⚙️ Symbolic Layer</div>
+    </div>
+
+    <!-- Main Pipeline -->
+    <div class="pipeline-container">
+        <!-- 1 -->
+        <div class="module m-neural" id="m1">
+            <div class="module-icon">📝</div>
+            <div class="module-name">Input Data</div>
+            <div class="module-file">OR-Questions.jsonl</div>
+        </div>
+        <div class="arrow-container"><div class="arrow" id="a1"></div></div>
+
+        <!-- 2 -->
+        <div class="module m-neural" id="m2">
+            <div class="module-icon">🤖</div>
+            <div class="module-name">LLM Inference</div>
+            <div class="module-file">generate_ir.py</div>
+        </div>
+        <div class="arrow-container"><div class="arrow" id="a2"></div></div>
+
+        <!-- 3 -->
+        <div class="module m-neural" id="m3">
+            <div class="module-icon">📦</div>
+            <div class="module-name">Extract JSON</div>
+            <div class="module-file">generate_ir.py</div>
+        </div>
+        <div class="arrow-container"><div class="arrow" id="a3"></div></div>
+
+        <!-- 4 -->
+        <div class="module m-interface" id="m4">
+            <div class="module-icon">✓</div>
+            <div class="module-name">Validate IR</div>
+            <div class="module-file">validation_facade.py</div>
+        </div>
+        <div class="arrow-container"><div class="arrow" id="a4"></div></div>
+
+        <!-- 5 -->
+        <div class="module m-symbolic" id="m5">
+            <div class="module-icon">⚙️</div>
+            <div class="module-name">Compile LP</div>
+            <div class="module-file">ir_to_lp_compiler.py</div>
+        </div>
+        <div class="arrow-container"><div class="arrow" id="a5"></div></div>
+
+        <!-- 6 -->
+        <div class="module m-symbolic" id="m6">
+            <div class="module-icon">🎯</div>
+            <div class="module-name">Solve System</div>
+            <div class="module-file">solver_verifier.py</div>
+        </div>
+    </div>
+
+    <!-- Data Inspector (Bottom Area) -->
+    <div class="data-inspector">
+        <div class="data-header">
+            <span>Data Inspector</span>
+            <span id="data-title" style="color: #475569; font-weight: normal; font-size: 1.1vw;">Waiting to start...</span>
+        </div>
+        <div class="data-body" id="data-container">
+            <!-- Data states will be injected here by JS -->
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="btn" onclick="runAnimation()">▶ Play Animation</button>
+    </div>
+
+    <script>
+        // 更详细、更贴近真实的白蓝风格数据展示
+        const dataStates = [
+            {
+                title: "1. Natural Language Problem Statement (OR-Questions)",
+                html: `<div style="font-family: 'Segoe UI', sans-serif; font-size: 1.8vw; line-height: 1.6; color: #1e293b;">
+                    <b>Problem Description:</b><br>
+                    "A tech manufacturing plant produces two models of smartphones: <i>Alpha</i> and <i>Beta</i>. <br>
+                    • Model Alpha requires <b>2 hours</b> of assembly labor and yields <b>$300</b> profit.<br>
+                    • Model Beta requires <b>3 hours</b> of assembly labor and yields <b>$500</b> profit.<br>
+                    The plant has a maximum of <b>120 hours</b> of assembly labor available per week. <br>
+                    <span style="color: var(--neural-color); font-weight: 600;">Question: How many units of each model should be produced to maximize total profit?</span>"
+                </div>`
+            },
+            {
+                title: "2. Raw LLM Generation (Chain-of-Thought + JSON)",
+                html: `<div>
+                    <span class="c-comment">### Step 1: Identify Decision Variables</span><br>
+                    <span class="c-comment">Let x_1 = number of Alpha units to produce.</span><br>
+                    <span class="c-comment">Let x_2 = number of Beta units to produce.</span><br>
+                    <span class="c-comment">### Step 2: Formulate Objective Function</span><br>
+                    <span class="c-comment">Maximize Profit Z = 300 * x_1 + 500 * x_2</span><br>
+                    <span class="c-comment">### Step 3: Formulate Constraints</span><br>
+                    <span class="c-comment">Labor constraint: 2 * x_1 + 3 * x_2 <= 120</span><br>
+                    <span class="c-comment">### Step 4: Generate JSON IR</span><br>
+                    <span class="c-string">\`\`\`json<br>
+                    {"intermediate_representation": {"variables": [{"id": "x_1", "type": "continuous"}...]<br>
+                    \`\`\`</span>
+                </div>`
+            },
+            {
+                title: "3. Parsed Intermediate Representation (IR Dictionary)",
+                html: `<div>
+                    {<br>
+                    &nbsp;&nbsp;<span class="c-key">"variables"</span>: [<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;{<span class="c-key">"id"</span>: <span class="c-string">"x_1"</span>, <span class="c-key">"description"</span>: <span class="c-string">"Alpha units"</span>, <span class="c-key">"type"</span>: <span class="c-string">"continuous"</span>},<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;{<span class="c-key">"id"</span>: <span class="c-string">"x_2"</span>, <span class="c-key">"description"</span>: <span class="c-string">"Beta units"</span>, <span class="c-key">"type"</span>: <span class="c-string">"continuous"</span>}<br>
+                    &nbsp;&nbsp;],<br>
+                    &nbsp;&nbsp;<span class="c-key">"objective"</span>: {<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">"sense"</span>: <span class="c-string">"maximize"</span>,<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-key">"coefficients"</span>: {<span class="c-string">"x_1"</span>: <span class="c-number">300.0</span>, <span class="c-string">"x_2"</span>: <span class="c-number">500.0</span>}<br>
+                    &nbsp;&nbsp;},<br>
+                    &nbsp;&nbsp;<span class="c-key">"constraints"</span>: [<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;{<span class="c-key">"name"</span>: <span class="c-string">"labor_limit"</span>, <span class="c-key">"terms"</span>: {<span class="c-string">"x_1"</span>: <span class="c-number">2.0</span>, <span class="c-string">"x_2"</span>: <span class="c-number">3.0</span>}, <span class="c-key">"operator"</span>: <span class="c-string">"<="</span>, <span class="c-key">"rhs"</span>: <span class="c-number">120.0</span>}<br>
+                    &nbsp;&nbsp;]<br>
+                    }
+                </div>`
+            },
+            {
+                title: "4. Schema & Semantic Validation Report",
+                html: `<div style="display: flex; align-items: center; justify-content: center; height: 100%; gap: 4vw;">
+                    <div style="font-size: 5vw; text-shadow: 0 4px 10px rgba(13,148,136,0.3);">✅</div>
+                    <div style="border-left: 2px solid #e2e8f0; padding-left: 3vw;">
+                        <span class="c-comment">> Running JSON Schema Check...</span> <span class="c-success">PASS</span><br>
+                        <span class="c-comment">> Checking Variable Consistency...</span> <span class="c-success">PASS</span><br>
+                        <span class="c-comment">> Checking Constraint Bounds...</span> <span class="c-success">PASS</span><br>
+                        <br>
+                        <b>Final Report:</b><br>
+                        {<br>
+                        &nbsp;&nbsp;<span class="c-key">"status"</span>: <span class="c-string">"Valid"</span>,<br>
+                        &nbsp;&nbsp;<span class="c-key">"passed"</span>: <span class="c-keyword">true</span>,<br>
+                        &nbsp;&nbsp;<span class="c-key">"errors"</span>: [], <span class="c-key">"warnings"</span>: []<br>
+                        }
+                    </div>
+                </div>`
+            },
+            {
+                title: "5. Compiled Mathematical Model (LP/SymPy Format)",
+                html: `<div style="font-size: 1.6vw; line-height: 2; padding-left: 4vw;">
+                    <span class="c-keyword">Maximize</span><br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;Obj: <span class="c-number">300</span> x_1 + <span class="c-number">500</span> x_2<br>
+                    <span class="c-keyword">Subject To</span><br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;labor_limit: <span class="c-number">2</span> x_1 + <span class="c-number">3</span> x_2 <= <span class="c-number">120</span><br>
+                    <span class="c-keyword">Bounds</span><br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-number">0</span> <= x_1 <= +inf<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-number">0</span> <= x_2 <= +inf<br>
+                    <span class="c-keyword">End</span>
+                </div>`
+            },
+            {
+                title: "6. Final Solver Output (SCIP / Gurobi)",
+                html: `<div style="font-size: 1.6vw; line-height: 1.8;">
+                    <span class="c-comment">>> Optimization complete. Solved in 0.01 seconds.</span><br><br>
+                    {<br>
+                    &nbsp;&nbsp;<span class="c-key">"solve_status"</span>: <span class="c-success">"OPTIMAL"</span>,<br>
+                    &nbsp;&nbsp;<span class="c-key">"objective_value"</span>: <span class="c-number">20000.0</span>,  <span class="c-comment">// Max Profit</span><br>
+                    &nbsp;&nbsp;<span class="c-key">"variables"</span>: {<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-string">"x_1"</span>: <span class="c-number">0.0</span>,     <span class="c-comment">// Produce 0 units of Alpha</span><br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-string">"x_2"</span>: <span class="c-number">40.0</span>     <span class="c-comment">// Produce 40 units of Beta</span><br>
+                    &nbsp;&nbsp;},<br>
+                    &nbsp;&nbsp;<span class="c-key">"slack_variables"</span>: {<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;<span class="c-string">"labor_limit"</span>: <span class="c-number">0.0</span>  <span class="c-comment">// All 120 hours fully utilized</span><br>
+                    &nbsp;&nbsp;}<br>
+                    }
+                </div>`
+            }
+        ];
+
+        // 初始化 DOM
+        const container = document.getElementById('data-container');
+        dataStates.forEach((data, index) => {
+            const div = document.createElement('div');
+            div.className = 'data-content';
+            div.id = 'data-' + (index + 1);
+            div.innerHTML = data.html;
+            container.appendChild(div);
+        });
+
+        // Sleep function 
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        // 切换数据视图
+        async function switchData(stepNum) {
+            document.querySelectorAll('.data-content').forEach(el => el.classList.remove('visible'));
+            document.getElementById('data-title').innerText = dataStates[stepNum - 1].title;
+            document.getElementById('data-' + stepNum).classList.add('visible');
+        }
+
+        let isAnimating = false;
+
+        async function runAnimation() {
+            if(isAnimating) return;
+            isAnimating = true;
+
+            // Reset UI
+            for(let i=1; i<=6; i++) {
+                document.getElementById('m'+i).classList.remove('active');
+                if(i<6) document.getElementById('a'+i).classList.remove('active');
+            }
+            document.querySelectorAll('.data-content').forEach(el => el.classList.remove('visible'));
+            document.getElementById('data-title').innerText = "Initializing Pipeline...";
+
+            await sleep(800);
+
+            // ⏱️ 动画步进时间 (增加到了 3.5秒，给演讲留出充足时间)
+            const pauseTime = 3800; 
+
+            for (let i = 1; i <= 6; i++) {
+                // 1. 激活当前模块
+                document.getElementById('m' + i).classList.add('active');
+                
+                // 2. 切换并在放大镜中显示详细数据
+                switchData(i);
+                
+                // 3. 等待演讲者讲解
+                await sleep(pauseTime);
+
+                // 4. 点亮进入下一步的箭头 (如果不是最后一步)
+                if (i < 6) {
+                    document.getElementById('a' + i).classList.add('active');
+                    // 稍微停留一下再进入下一个模块，表现出“数据正在传输”的流动感
+                    await sleep(600);
+                }
+            }
+            
+            isAnimating = false;
+        }
+    </script>
+</body>
+</html>
